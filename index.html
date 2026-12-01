@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plomberie Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6bcb">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--tx:#1b2430;--mu:#6b7785;--bd:#e3e8ee;--pr:#0b6bcb;--pr2:#e6f0fb;--ok:#14804a;--okb:#e3f5ea;--wa:#b26a00;--wab:#fff1d9;--er:#c0392b;--erb:#fdeaea}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--tx:#e8edf3;--mu:#93a0af;--bd:#2a3340;--pr:#4da3ff;--pr2:#16304d;--ok:#4cc38a;--okb:#14301f;--wa:#f0b04a;--wab:#3a2c12;--er:#ff7b6b;--erb:#3a1d1a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;font-size:15px;line-height:1.6;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input,select,textarea{font:inherit;color:inherit}
+.login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:12px;max-width:380px;margin:auto}
+.logo{width:60px;height:60px;border-radius:16px;background:var(--pr);color:#fff;display:grid;place-items:center;font-size:30px}
+.app{display:flex;min-height:100vh}
+aside{width:240px;background:var(--card);border-left:1px solid var(--bd);padding:14px 10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;flex-shrink:0}
+aside h2{font-size:16px;margin:4px 8px 10px}
+.nav{border:0;background:none;text-align:right;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--mu)}
+.nav.on,.nav:hover{background:var(--pr2);color:var(--pr)}.nav.on{font-weight:600}
+main{flex:1;min-width:0}.top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.sp{flex:1}.burger{display:none}.chip{font-size:12px;padding:2px 10px;border-radius:99px;background:var(--pr2);color:var(--pr)}
+.btn{background:var(--pr);color:#fff;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.g{background:var(--pr2);color:var(--pr)}.btn.o{background:var(--ok)}.btn.d{background:var(--erb);color:var(--er)}.btn.s{padding:3px 10px;font-size:13px}.btn:disabled{opacity:.5}
+.page{padding:16px;max-width:1000px;margin:auto}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}.grid .card{margin:0}
+.kpi small{color:var(--mu)}.kpi b{display:block;font-size:24px}h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--bd)}.row:first-of-type{border-top:0}.g1{flex:1;min-width:140px}
+small{color:var(--mu);display:block}.tag{font-size:12px;padding:1px 9px;border-radius:99px;background:var(--pr2);color:var(--pr)}.tag.w{background:var(--wab);color:var(--wa)}.tag.k{background:var(--okb);color:var(--ok)}
+.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:8px 0}.w{grid-column:1/-1}
+label{font-size:13px;color:var(--mu);display:block}input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+.note{background:var(--wab);color:var(--wa);border-radius:12px;padding:10px 14px;font-size:13px;margin:8px 0}
+.ph{display:flex;gap:6px;flex-wrap:wrap}.ph img{width:70px;height:70px;object-fit:cover;border-radius:8px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90%}#toast.on{opacity:1}
+@media(max-width:800px){aside{position:fixed;right:0;top:0;z-index:15;transform:translateX(100%);transition:.25s}aside.open{transform:none}.burger{display:block}}
+</style>
+</head>
+<body>
+<div id="root"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL='https://cqnepwudjebqogazrbpm.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxbmVwd3VkamVicW9nYXpyYnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNTYzOTksImV4cCI6MjExMTczMjM5OX0.QN7NLiq2DRKGGtqnaxaXlRCK6UwkP3rSLvRD-rUt_ko';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>new Intl.NumberFormat('ar-BE',{style:'currency',currency:'EUR'}).format(n||0);
+const fmt=d=>d?new Date(d).toLocaleString('ar-BE',{dateStyle:'short',timeStyle:'short'}):'غير محدد';
+const PAY={cash:'نقدًا',bancontact:'Bancontact',bank_transfer:'تحويل بنكي',invoice_later:'فاتورة لاحقًا'};
+const ST={requested:'طلب جديد',scheduled:'مجدول',in_progress:'قيد التنفيذ',done:'منجز',cancelled:'ملغى'};
+const RS={draft:'مسودة',submitted:'بانتظار الموافقة',approved:'معتمد',rejected:'مرفوض'};
+const RL={boss:'الرئيس',plumber:'سباك',reception:'استقبال'};
+const NAV={boss:[['dash','📊','لوحة التحكم'],['reqs','📥','الطلبات الواردة'],['appts','🗓️','المواعيد'],['reps','📝','التقارير'],['clients','👥','العملاء'],['fin','💶','المالية'],['staff','🧑‍🔧','الموظفون']],plumber:[['my','🗓️','مواعيدي']],reception:[['new','➕','طلب جديد'],['sent','📤','طلباتي']]};
+let S={user:null,prof:null,view:'',names:null};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800)};
+async function ok(p){const r=await p;if(r.error)throw r.error;return r.data}
+const act=f=>async(...a)=>{try{await f(...a)}catch(e){toast('خطأ: '+(e.message||e))}};
+const kpi=(l,v)=>`<div class="card kpi"><small>${l}</small><b>${v}</b></div>`;
+const fld=(id,l,t='text',x='')=>`<div><label>${l}</label><input id="${id}" type="${t}" ${x}></div>`;
+const row=(a,b,x='')=>`<div class="row"><div class="g1">${a}</div><b>${b}</b>${x}</div>`;
+const opts=(a,sel)=>a.map(([v,t])=>`<option value="${v}" ${v==sel?'selected':''}>${esc(t)}</option>`).join('');
+async function names(){if(!S.names)S.names=await ok(sb.from('profiles').select('id,full_name,role,active'));return S.names}
+const nmOf=(n,id)=>(n.find(p=>p.id==id)||{}).full_name||'—';
+
+/* ---------- الدخول ---------- */
+function loginView(m){$('#root').innerHTML=`<div class="login"><div class="logo">🔧</div><h1 style="margin:0">Plomberie Manager</h1>
+${m?`<div class="note">${m}</div>`:''}<div class="f" style="width:100%"><div class="w"><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username"></div><div class="w"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()"></div></div><button class="btn" style="width:100%" onclick="doLogin()">دخول</button></div>`}
+const doLogin=act(async()=>{const{data,error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error)return loginView('بيانات الدخول غير صحيحة');await boot(data.user)});
+async function boot(u){S.user=u;S.names=null;const r=await sb.from('profiles').select('*').eq('id',u.id).single();S.prof=r.data;
+ if(!S.prof||!S.prof.active){await sb.auth.signOut();return loginView('الحساب غير مفعّل. تواصل مع الرئيس.')}S.view=NAV[S.prof.role][0][0];shell()}
+const logout=async()=>{await sb.auth.signOut();loginView()};
+function go(v){S.view=v;shell()}
+function shell(){const n=NAV[S.prof.role];$('#root').innerHTML=`<div class="app"><aside id="sb"><h2>🔧 Plomberie Manager</h2>${n.map(x=>`<button class="nav ${S.view==x[0]?'on':''}" onclick="go('${x[0]}')">${x[1]} ${x[2]}</button>`).join('')}<div class="sp"></div><button class="nav" onclick="logout()">🚪 خروج</button></aside>
+<main><div class="top"><button class="btn g s burger" onclick="$('#sb').classList.toggle('open')">☰</button><b>${n.find(x=>x[0]==S.view)[2]}</b><span class="sp"></span><span class="chip">${RL[S.prof.role]} · ${esc(S.prof.full_name)}</span></div><div class="page" id="pg">جارٍ التحميل…</div></main></div>`;render()}
+async function render(){try{$('#pg').innerHTML=await V[S.view]()}catch(e){$('#pg').innerHTML=`<div class="note">تعذّر التحميل: ${esc(e.message)}</div>`}}
+
+/* ---------- الشاشات ---------- */
+const V={
+async dash(){const[ap,rp,py,ex,ad]=await Promise.all([ok(sb.from('appointments').select('status')),ok(sb.from('work_reports').select('status')),ok(sb.from('payments').select('amount')),ok(sb.from('expenses').select('amount')),ok(sb.from('advances').select('amount,repaid'))]);
+ const sum=a=>a.reduce((s,x)=>s+ +x.amount,0),R=sum(py),E=sum(ex);
+ return `<div class="grid">${kpi('طلبات جديدة',ap.filter(a=>a.status=='requested').length)}${kpi('تقارير بانتظار موافقتك',rp.filter(r=>r.status=='submitted').length)}${kpi('الإيرادات',eur(R))}${kpi('المصروفات',eur(E))}${kpi('الصافي',eur(R-E))}${kpi('سلف غير مسددة',eur(sum(ad.filter(x=>!x.repaid))))}</div>`},
+async reqs(){const[l,n]=await Promise.all([ok(sb.from('appointments').select('*,clients(full_name,phone)').eq('status','requested').order('created_at')),names()]);const pl=n.filter(p=>p.role=='plumber'&&p.active).map(p=>[p.id,p.full_name]);
+ return l.map(a=>`<div class="card"><b>${esc(a.clients.full_name)}</b> ${a.priority=='urgent'?'<span class="tag w">عاجل</span>':''}<small>${esc(a.description)}<br>📍 ${esc(a.address)} · ${esc(a.clients.phone)}</small><div class="f"><div><label>السباك</label><select id="p${a.id}">${opts(pl)}</select></div>${fld('d'+a.id,'الموعد','datetime-local')}</div><button class="btn" onclick="assign('${a.id}')">إسناد</button></div>`).join('')||'<div class="card">لا طلبات جديدة</div>'},
+async appts(){const[l,n]=await Promise.all([ok(sb.from('appointments').select('*,clients(full_name)').neq('status','requested').order('scheduled_at',{ascending:false})),names()]);const pl=n.filter(p=>p.role=='plumber').map(p=>[p.id,p.full_name]);
+ return `<div class="card">${l.map(a=>row(`<b>${esc(a.clients.full_name)}</b> <span class="tag">${ST[a.status]}</span><small>${esc(a.description)} · ${fmt(a.scheduled_at)}</small>`,'',a.status=='done'?`<small>${esc(nmOf(n,a.plumber_id))}</small>`:`<select onchange="reassign('${a.id}',this.value)">${opts(pl,a.plumber_id)}</select>`)).join('')||'لا مواعيد'}</div>`},
+async reps(){const[l,n]=await Promise.all([ok(sb.from('work_reports').select('*,appointments(description,clients(full_name)),report_photos(*)').order('created_at',{ascending:false}).limit(30)),names()]);
+ const paths=l.flatMap(r=>r.report_photos.map(p=>p.storage_path));const urls={};if(paths.length){const s=await sb.storage.from('report-photos').createSignedUrls(paths,3600);(s.data||[]).forEach(x=>urls[x.path]=x.signedUrl)}
+ return l.map(r=>`<div class="card"><b>${esc(r.appointments.clients.full_name)}</b> <span class="tag ${r.status=='approved'?'k':'w'}">${RS[r.status]}</span><small>السباك: ${esc(nmOf(n,r.plumber_id))} · ${esc(r.appointments.description)}</small><p>${esc(r.summary)}</p><small>المواد: ${esc(r.materials||'—')} · الساعات: ${r.hours||'—'}</small>
+ <div class="ph">${r.report_photos.map(p=>`<a href="${urls[p.storage_path]}" target="_blank"><img src="${urls[p.storage_path]}" alt="${p.kind=='before'?'قبل':'بعد'}"></a>`).join('')}</div>
+ ${r.status=='submitted'?`<div style="margin-top:8px;display:flex;gap:8px"><button class="btn o s" onclick="decide('${r.id}','approved')">اعتماد</button><button class="btn d s" onclick="decide('${r.id}','rejected')">رفض</button></div>`:''}</div>`).join('')||'<div class="card">لا تقارير</div>'},
+async clients(){const l=await ok(sb.from('clients').select('*').order('full_name'));
+ return `<div class="card">${l.map(c=>row(`<b>${esc(c.full_name)}</b><small>${esc(c.street||'')} ${esc(c.city||'')}</small>`,esc(c.phone||''))).join('')||'لا عملاء'}</div><div class="card"><h3>إضافة عميل</h3><div class="f">${fld('cn','الاسم')}${fld('cp','الهاتف')}${fld('cs','الشارع')}${fld('cc','المدينة')}</div><button class="btn" onclick="addClient()">حفظ</button></div>`},
+async fin(){const[py,ex,ad,n]=await Promise.all([ok(sb.from('payments').select('amount,method,plumber_id')),ok(sb.from('expenses').select('*').order('spent_on',{ascending:false}).limit(30)),ok(sb.from('advances').select('*').order('given_on',{ascending:false}).limit(30)),names()]);
+ const grp=(a,k)=>Object.entries(a.reduce((o,x)=>(o[x[k]]=(o[x[k]]||0)+ +x.amount,o),{}));const emp=n.filter(p=>p.role!='boss'&&p.active).map(p=>[p.id,p.full_name]);
+ return `<div class="card"><h3>الإيرادات لكل سباك</h3>${grp(py,'plumber_id').map(([k,v])=>row(esc(nmOf(n,k)),eur(v))).join('')||'—'}</div>
+ <div class="card"><h3>حسب طريقة الدفع</h3>${grp(py,'method').map(([k,v])=>row(PAY[k],eur(v))).join('')||'—'}</div>
+ <div class="card"><h3>المصاريف</h3>${ex.map(e=>row(`${esc(e.category)}<small>${e.spent_on} ${esc(e.description||'')}</small>`,eur(e.amount))).join('')}<div class="f">${fld('ec','البند')}${fld('ea','المبلغ €','number','step="0.01"')}${fld('ed','ملاحظة')}</div><button class="btn" onclick="addExp()">إضافة مصروف</button></div>
+ <div class="card"><h3>السلف</h3>${ad.map(a=>row(`${esc(nmOf(n,a.employee_id))}<small>${a.given_on} ${esc(a.note||'')}</small>`,eur(a.amount),`<button class="btn s ${a.repaid?'o':'g'}" onclick="repay('${a.id}',${!a.repaid})">${a.repaid?'مسددة':'غير مسددة'}</button>`)).join('')}<div class="f"><div><label>الموظف</label><select id="ae">${opts(emp)}</select></div>${fld('aa','المبلغ €','number','step="0.01"')}${fld('an','ملاحظة')}</div><button class="btn" onclick="addAdv()">إضافة سلفة</button></div>`},
+async staff(){const n=await ok(sb.from('profiles').select('*').order('created_at'));S.names=n;
+ return `<div class="note">إنشاء حساب جديد يتم من Supabase: Authentication ثم Add user. بعدها يظهر هنا غير مفعّل، فاختر دوره وفعّله.</div><div class="card">${n.map(p=>{const me=p.id==S.user.id;return row(`<b>${esc(p.full_name||'(بدون اسم)')}</b>`,'',`<select ${me?'disabled':''} onchange="upProf('${p.id}',{role:this.value})">${opts(Object.entries(RL),p.role)}</select><label style="display:flex;gap:4px;align-items:center"><input style="width:auto" type="checkbox" ${p.active?'checked':''} ${me?'disabled':''} onchange="upProf('${p.id}',{active:this.checked})">مفعّل</label>`)}).join('')}</div>`},
+async my(){const[ap,rp]=await Promise.all([ok(sb.from('appointments').select('*,clients(full_name,phone,street,city)').order('scheduled_at')),ok(sb.from('work_reports').select('appointment_id,status'))]);const rs=Object.fromEntries(rp.map(r=>[r.appointment_id,r.status]));
+ return ap.map(a=>`<div class="card"><b>${esc(a.clients.full_name)}</b> <span class="tag">${fmt(a.scheduled_at)}</span><small>${esc(a.description)}<br>📍 ${esc(a.address||a.clients.street||'')} · ${esc(a.clients.phone||'')}</small>
+ ${rs[a.id]?`<div class="note" style="background:var(--okb);color:var(--ok)">التقرير: ${RS[rs[a.id]]}</div>`:`<div class="f"><div class="w"><label>ملخص العمل المنجز</label><textarea id="s${a.id}" rows="2"></textarea></div>${fld('h'+a.id,'الساعات','number','step="0.25"')}${fld('m'+a.id,'المواد المستعملة')}${fld('a'+a.id,'المبلغ المقبوض €','number','step="0.01"')}<div><label>طريقة الدفع</label><select id="y${a.id}">${opts(Object.entries(PAY))}</select></div>
+ <div><label>صور قبل العمل</label><input type="file" id="fb${a.id}" accept="image/*" multiple></div><div><label>صور بعد العمل</label><input type="file" id="fa${a.id}" accept="image/*" multiple></div></div><button class="btn o" id="b${a.id}" onclick="finish('${a.id}')">إرسال التقرير للرئيس ✓</button>`}</div>`).join('')||'<div class="card">لا مواعيد مُسندة إليك</div>'},
+async new(){const cl=await ok(sb.from('clients').select('id,full_name,phone').order('full_name'));
+ return `<div class="note">الطلب يصل إلى الرئيس فقط.</div><div class="card"><div class="f"><div class="w"><label>العميل</label><select id="qc" onchange="$('#nc').style.display=this.value?'none':'grid'"><option value="">عميل جديد…</option>${opts(cl.map(c=>[c.id,c.full_name+' · '+(c.phone||'')]))}</select></div></div>
+ <div class="f" id="nc">${fld('qn','اسم العميل')}${fld('qp','الهاتف')}</div><div class="f">${fld('qa','عنوان العمل')}<div><label>الأولوية</label><select id="qu"><option value="normal">عادي</option><option value="urgent">عاجل</option></select></div><div class="w"><label>وصف المشكلة</label><textarea id="qd" rows="3"></textarea></div></div><button class="btn" onclick="sendReq()">إرسال إلى الرئيس</button></div>`},
+async sent(){const l=await ok(sb.from('appointments').select('*,clients(full_name)').order('created_at',{ascending:false}).limit(30));
+ return `<div class="card">${l.map(a=>row(`<b>${esc(a.clients.full_name)}</b><small>${esc(a.description)}</small>`,'',`<span class="tag ${a.status=='requested'?'w':'k'}">${a.status=='requested'?'بانتظار الرئيس':'تمت جدولته'}</span>`)).join('')||'لا طلبات'}</div>`}};
+
+/* ---------- العمليات ---------- */
+const assign=act(async id=>{const d=$('#d'+id).value,p=$('#p'+id).value;if(!d||!p)return toast('اختر السباك والموعد');await ok(sb.from('appointments').update({plumber_id:p,scheduled_at:new Date(d).toISOString(),status:'scheduled'}).eq('id',id));toast('تم الإسناد');render()});
+const reassign=act(async(id,p)=>{await ok(sb.from('appointments').update({plumber_id:p}).eq('id',id));toast('تم تغيير السباك')});
+const decide=act(async(id,d)=>{let note=null;if(d=='rejected'){note=prompt('سبب الرفض؟');if(note===null)return}await ok(sb.from('report_approvals').insert({report_id:id,decision:d,note}));toast('تم');render()});
+const addClient=act(async()=>{const n=$('#cn').value.trim();if(!n)return;await ok(sb.from('clients').insert({full_name:n,phone:$('#cp').value,street:$('#cs').value,city:$('#cc').value}));render()});
+const addExp=act(async()=>{const c=$('#ec').value.trim(),a=+$('#ea').value;if(!c||!(a>0))return toast('أدخل البند والمبلغ');await ok(sb.from('expenses').insert({category:c,amount:a,description:$('#ed').value}));render()});
+const addAdv=act(async()=>{const a=+$('#aa').value;if(!(a>0))return toast('أدخل المبلغ');await ok(sb.from('advances').insert({employee_id:$('#ae').value,amount:a,note:$('#an').value}));render()});
+const repay=act(async(id,v)=>{await ok(sb.from('advances').update({repaid:v}).eq('id',id));render()});
+const upProf=act(async(id,p)=>{await ok(sb.from('profiles').update(p).eq('id',id));S.names=null;toast('تم الحفظ')});
+const sendReq=act(async()=>{let cid=$('#qc').value;const d=$('#qd').value.trim();if(!d)return toast('اكتب وصف المشكلة');
+ if(!cid){const n=$('#qn').value.trim();if(!n)return toast('اسم العميل مطلوب');cid=(await ok(sb.from('clients').insert({full_name:n,phone:$('#qp').value,street:$('#qa').value}).select('id').single())).id}
+ await ok(sb.from('appointments').insert({client_id:cid,address:$('#qa').value,description:d,priority:$('#qu').value,status:'requested'}));toast('أُرسل الطلب إلى الرئيس ✓');go('sent')});
+function shrink(f){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error('image')),'image/jpeg',.8)};i.onerror=()=>rej(new Error('image'));i.src=URL.createObjectURL(f)})}
+const finish=act(async id=>{const sum=$('#s'+id).value.trim(),am=$('#a'+id).value;if(!sum)return toast('اكتب ملخص العمل');if(am==='')return toast('أدخل المبلغ المقبوض (0 إن لم يُقبض)');
+ const b=$('#b'+id);b.disabled=true;b.textContent='جارٍ الإرسال…';
+ try{const r=await ok(sb.from('work_reports').insert({appointment_id:id,plumber_id:S.user.id,summary:sum,materials:$('#m'+id).value,hours:$('#h'+id).value||null,status:'draft'}).select('id').single());
+ for(const kind of['before','after'])for(const f of $('#f'+kind[0]+id).files){const path=`${S.user.id}/${r.id}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2,6)}.jpg`;const up=await sb.storage.from('report-photos').upload(path,await shrink(f),{contentType:'image/jpeg'});if(up.error)throw up.error;await ok(sb.from('report_photos').insert({report_id:r.id,kind,storage_path:path}))}
+ await ok(sb.from('payments').insert({appointment_id:id,report_id:r.id,plumber_id:S.user.id,amount:+am,method:$('#y'+id).value}));
+ await ok(sb.from('work_reports').update({status:'submitted'}).eq('id',r.id));await ok(sb.from('appointments').update({status:'done'}).eq('id',id));toast('تم إرسال التقرير ✓');render()}
+ catch(e){b.disabled=false;b.textContent='إرسال التقرير للرئيس ✓';throw e}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{const{data:{session}}=await sb.auth.getSession();session?boot(session.user):loginView()})();
+</script>
+</body>
+</html>
